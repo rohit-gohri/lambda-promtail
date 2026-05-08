@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"regexp"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/aws/aws-lambda-go/events"
@@ -208,6 +209,9 @@ func parseS3Log(ctx context.Context, b *batch, labels map[string]string, obj io.
 	perLineLabels := labels["type"] == PerimeterXLogType && len(perimeterXLabelMappings) > 0
 	if !perLineLabels {
 		ls = applyLabels(ls)
+		if ls == nil {
+			return nil
+		}
 	}
 
 	// extract the timestamp of the nested event and sends the rest as raw json
@@ -271,7 +275,11 @@ func parseS3Log(ctx context.Context, b *batch, labels map[string]string, obj io.
 		if perLineLabels {
 			entryLabels, err = perimeterXLabelsForLogLine(ls, logLine)
 			if err != nil {
-				return err
+				level.Warn(*log).Log("msg", "skipping PerimeterX log line", "err", err) // nolint:errcheck
+				continue
+			}
+			if entryLabels == nil {
+				continue
 			}
 		}
 
@@ -303,7 +311,12 @@ func perimeterXLabelsForLogLine(baseLabels model.LabelSet, logLine string) (mode
 			continue
 		}
 
-		labelValue := model.LabelValue(fmt.Sprint(value))
+		labelValueRaw := fmt.Sprint(value)
+		if labelValueRaw == "" || strings.EqualFold(labelValueRaw, "UNDEFINED") {
+			continue
+		}
+
+		labelValue := model.LabelValue(labelValueRaw)
 		if !labelValue.IsValid() {
 			return nil, fmt.Errorf("invalid PerimeterX label value for field %q", sourceField)
 		}

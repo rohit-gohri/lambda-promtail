@@ -845,6 +845,7 @@ func TestParseS3LogPromotesConfiguredPerimeterXFieldsToLabels(t *testing.T) {
 		"custom_parameter1": "client_app",
 		"custom_parameter2": "client_version",
 		"custom_parameter3": "region",
+		"custom_parameter4": "undefined_value",
 		"domain":            "domain",
 		"event_type":        "event_type",
 	}
@@ -854,7 +855,7 @@ func TestParseS3LogPromotesConfiguredPerimeterXFieldsToLabels(t *testing.T) {
 
 	var compressed bytes.Buffer
 	writer := gzip.NewWriter(&compressed)
-	_, err := writer.Write([]byte(`{"country":"AE","custom_parameter1":"godroid","custom_parameter2":"4.6.82840","custom_parameter3":"tb_ae","domain":"vendor-api-ae.me.restaurant-partners.com","event_type":"legitimate","timestamp":"2026-05-08T10:26:43Z"}` + "\n"))
+	_, err := writer.Write([]byte("not-json\n" + `{"country":"AE","custom_parameter1":"godroid","custom_parameter2":"4.6.82840","custom_parameter3":"tb_ae","custom_parameter4":"UNDEFINED","domain":"vendor-api-ae.me.restaurant-partners.com","event_type":"legitimate","timestamp":"2026-05-08T10:26:43Z"}` + "\n"))
 	require.NoError(t, err)
 	require.NoError(t, writer.Close())
 

@@ -1,0 +1,23 @@
+main.tf
+  84de173f0151e09c 200,246-254,256-259
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.2.8",
+  "base_commit_sha": "9e1c2be9ae59224a95855758102b51f360aa0219",
+  "prompts": {
+    "84de173f0151e09c": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_1f8de8322ffe4x5dtYQpK7Y7VQ",
+        "model": "litellm-gpt/gpt-5-5-medium"
+      },
+      "human_author": "Rohit Gohri",
+      "messages": [],
+      "total_additions": 14,
+      "total_deletions": 14,
+      "accepted_lines": 14,
+      "overriden_lines": 0
+    }
+  }
+}

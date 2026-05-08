@@ -36,6 +36,21 @@ func TestLambdaPromtail_TestParseLabelsNoneProvided(t *testing.T) {
 	require.Nil(t, err)
 }
 
+func TestLambdaPromtail_ParseJSONLabelMappings(t *testing.T) {
+	mappings, err := parseJSONLabelMappings(`{"country":"country","custom_parameter3":"dh_geid"}`)
+	require.NoError(t, err)
+	require.Equal(t, map[string]string{
+		"country":           "country",
+		"custom_parameter3": "dh_geid",
+	}, mappings)
+}
+
+func TestLambdaPromtail_ParseJSONLabelMappingsRejectsInvalidLabelName(t *testing.T) {
+	mappings, err := parseJSONLabelMappings(`{"country":"not-valid!"}`)
+	require.Nil(t, mappings)
+	require.ErrorContains(t, err, `invalid label name "not-valid!"`)
+}
+
 func TestLambdaPromtail_TestDropLabels(t *testing.T) {
 	// Simulate default env var set in Terraform
 	os.Setenv("DROP_LABELS", "")

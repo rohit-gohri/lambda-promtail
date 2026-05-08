@@ -197,7 +197,7 @@ resource "null_resource" "function_binary" {
   count = var.lambda_promtail_image == "" ? 1 : 0
   triggers = {
     go_sha1s = sha1(join("", concat(
-      [for f in fileset("${path.module}/lambda-promtail", "*.go"): filesha1("${path.module}/lambda-promtail/${f}")],
+      [for f in fileset("${path.module}/lambda-promtail", "*.go") : filesha1("${path.module}/lambda-promtail/${f}")],
       [filesha1("${path.module}/go.mod"), filesha1("${path.module}/go.sum")]
     )))
   }
@@ -243,19 +243,20 @@ resource "aws_lambda_function" "this" {
 
   environment {
     variables = {
-      WRITE_ADDRESS            = var.write_address
-      USERNAME                 = try(coalesce(var.username_secret_arn, var.username_parameter_arn, var.username), "")
-      PASSWORD                 = try(coalesce(var.password_secret_arn, var.password_parameter_arn, var.password), "")
-      BEARER_TOKEN             = try(coalesce(var.bearer_token_secret_arn, var.bearer_token_parameter_arn, var.bearer_token), "")
-      KEEP_STREAM              = var.keep_stream
-      BATCH_SIZE               = var.batch_size
-      EXTRA_LABELS             = var.extra_labels
-      DROP_LABELS              = var.drop_labels
-      RELABEL_CONFIGS          = var.relabel_configs
-      OMIT_EXTRA_LABELS_PREFIX = var.omit_extra_labels_prefix ? "true" : "false"
-      TENANT_ID                = var.tenant_id
-      SKIP_TLS_VERIFY          = var.skip_tls_verify
-      PRINT_LOG_LINE           = var.print_log_line
+      WRITE_ADDRESS              = var.write_address
+      USERNAME                   = try(coalesce(var.username_secret_arn, var.username_parameter_arn, var.username), "")
+      PASSWORD                   = try(coalesce(var.password_secret_arn, var.password_parameter_arn, var.password), "")
+      BEARER_TOKEN               = try(coalesce(var.bearer_token_secret_arn, var.bearer_token_parameter_arn, var.bearer_token), "")
+      KEEP_STREAM                = var.keep_stream
+      BATCH_SIZE                 = var.batch_size
+      EXTRA_LABELS               = var.extra_labels
+      DROP_LABELS                = var.drop_labels
+      RELABEL_CONFIGS            = var.relabel_configs
+      PERIMETER_X_LABEL_MAPPINGS = jsonencode(var.perimeter_x_label_mappings)
+      OMIT_EXTRA_LABELS_PREFIX   = var.omit_extra_labels_prefix ? "true" : "false"
+      TENANT_ID                  = var.tenant_id
+      SKIP_TLS_VERIFY            = var.skip_tls_verify
+      PRINT_LOG_LINE             = var.print_log_line
     }
   }
 

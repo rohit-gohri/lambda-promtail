@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"compress/gzip"
 	"context"
 	"io"
 	"os"
@@ -835,6 +836,41 @@ func Test_parseS3Log(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestParseS3LogPromotesConfiguredPerimeterXFieldsToLabels(t *testing.T) {
+	previousMappings := perimeterXLabelMappings
+	perimeterXLabelMappings = map[string]string{
+		"country":           "country",
+		"custom_parameter1": "client_app",
+		"custom_parameter2": "client_version",
+		"custom_parameter3": "region",
+		"domain":            "domain",
+		"event_type":        "event_type",
+	}
+	defer func() {
+		perimeterXLabelMappings = previousMappings
+	}()
+
+	var compressed bytes.Buffer
+	writer := gzip.NewWriter(&compressed)
+	_, err := writer.Write([]byte(`{"country":"AE","custom_parameter1":"godroid","custom_parameter2":"4.6.82840","custom_parameter3":"tb_ae","domain":"vendor-api-ae.me.restaurant-partners.com","event_type":"legitimate","timestamp":"2026-05-08T10:26:43Z"}` + "\n"))
+	require.NoError(t, err)
+	require.NoError(t, writer.Close())
+
+	b := &batch{streams: map[string]*logproto.Stream{}}
+	log := log.NewNopLogger()
+	err = parseS3Log(context.Background(), b, map[string]string{
+		"type":       PerimeterXLogType,
+		"src":        "perimeter-x",
+		"account_id": "123456789",
+	}, io.NopCloser(bytes.NewReader(compressed.Bytes())), &log)
+	require.NoError(t, err)
+
+	stream, ok := b.streams[`{__aws_log_type="s3_perimeter_x", __aws_s3_perimeter_x="perimeter-x", __aws_s3_perimeter_x_owner="123456789", client_app="godroid", client_version="4.6.82840", country="AE", domain="vendor-api-ae.me.restaurant-partners.com", event_type="legitimate", region="tb_ae"}`]
+	require.True(t, ok)
+	require.Len(t, stream.Entries, 1)
+	require.Equal(t, time.Date(2026, time.May, 8, 10, 26, 43, 0, time.UTC), stream.Entries[0].Timestamp)
 }
 
 func TestStringToRawEvent(t *testing.T) {

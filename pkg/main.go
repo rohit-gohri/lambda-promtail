@@ -41,6 +41,7 @@ var (
 	skipTLSVerify                                                            bool
 	printLogLine                                                             bool
 	relabelConfigs                                                           []*relabel.Config
+	perimeterXLabelMappings                                                  map[string]string
 )
 
 func setupArguments(ctx context.Context, secretFetcher secretFetcher) {
@@ -123,6 +124,37 @@ func setupArguments(ctx context.Context, secretFetcher secretFetcher) {
 		panic(err)
 	}
 	relabelConfigs = promConfigs
+
+	perimeterXLabelMappings, err = parseJSONLabelMappings(os.Getenv("PERIMETER_X_LABEL_MAPPINGS"))
+	if err != nil {
+		panic(err)
+	}
+}
+
+func parseJSONLabelMappings(raw string) (map[string]string, error) {
+	mappings := map[string]string{}
+	if raw == "" {
+		return mappings, nil
+	}
+
+	decoder := json.NewDecoder(strings.NewReader(raw))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&mappings); err != nil {
+		return nil, fmt.Errorf("invalid value for environment variable PERIMETER_X_LABEL_MAPPINGS. Expected a JSON object mapping JSON field names to Loki label names: %w", err)
+	}
+
+	for sourceField, labelNameRaw := range mappings {
+		if sourceField == "" {
+			return nil, errors.New("invalid value for environment variable PERIMETER_X_LABEL_MAPPINGS. JSON field names must not be empty")
+		}
+
+		labelName := model.LabelName(labelNameRaw)
+		if !labelName.IsValidLegacy() {
+			return nil, fmt.Errorf("invalid label name %q in PERIMETER_X_LABEL_MAPPINGS", labelName)
+		}
+	}
+
+	return mappings, nil
 }
 
 func parseExtraLabels(extraLabelsRaw string, omitPrefix bool) (model.LabelSet, error) {

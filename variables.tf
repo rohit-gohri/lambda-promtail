@@ -144,6 +144,12 @@ variable "relabel_configs" {
   default     = ""
 }
 
+variable "perimeter_x_label_mappings" {
+  type        = map(string)
+  description = "Mapping of PerimeterX JSON payload field names to Loki label names. Only mapped fields present in a log line are promoted to labels."
+  default     = {}
+}
+
 variable "omit_extra_labels_prefix" {
   type        = bool
   description = "Whether or not to omit the prefix `__extra_` from extra labels defined in the variable `extra_labels`."
